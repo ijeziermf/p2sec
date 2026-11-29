@@ -52,14 +52,28 @@ export default function Home() {
     '@graph': [
       {
         '@type': 'WebSite',
+        '@id': `${url}#website`,
         name: 'P2Sec',
         url: url,
+        publisher: { '@id': `${url}#organization` },
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${url}#organization`,
+        name: 'P2Sec',
+        url: url,
+        logo: image,
+        sameAs: ['https://www.instagram.com/_ijrmf/'],
       },
       {
         '@type': 'Person',
+        '@id': `${url}#person`,
         name: 'Ifeanyi Ijezie',
+        url: url,
+        image: image,
         jobTitle: 'Founder of P2Sec',
-        worksFor: { '@type': 'Organization', name: 'P2Sec' },
+        worksFor: { '@id': `${url}#organization` },
+        sameAs: ['https://www.instagram.com/_ijrmf/'],
       },
     ],
   }
@@ -87,6 +101,9 @@ export default function Home() {
         <meta property="og:description" content={description} />
         <meta property="og:url" content={url} />
         <meta property="og:image" content={image} />
+        <meta property="og:image:width" content="400" />
+        <meta property="og:image:height" content="400" />
+        <meta property="og:image:type" content="image/jpeg" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
@@ -207,6 +224,9 @@ export default function Home() {
               <img
                 src="/headshot.jpg"
                 alt="Ifeanyi Ijezie, founder of P2Sec"
+                width={400}
+                height={400}
+                fetchpriority="high"
               />
             </figure>
             <div className="about-copy">
