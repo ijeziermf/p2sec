@@ -2,6 +2,10 @@ import { Resend } from 'resend'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
+// NOTE: phone is now REQUIRED on both frontend and backend. The new homepage and
+// this backend deploy together from one commit, so the old email-only form will
+// not be left calling a phone-requiring endpoint.
+
 const EMAIL_FROM = 'Ifeanyi @ P2Sec <onboarding@p2sec.com>'
 const PDF_URL = 'https://p2sec.com/2027-cyber-cert-roadmap.pdf'
 
@@ -40,7 +44,7 @@ function sendEmail({ to, subject, html, sendAt }) {
   return resend.emails.send(payload)
 }
 
-// Day 0 welcome email — delivers the PDF link immediately
+// Day 0 welcome email - delivers the PDF link immediately
 function sendWelcomeEmail(email) {
   return sendEmail({
     to: email,
@@ -94,7 +98,7 @@ function sendDay2Email(email, sendAt) {
   })
 }
 
-// Day 4 soft-pitch email — tees up future products without being salesy
+// Day 4 soft-pitch email - tees up future products without being salesy
 function sendDay4Email(email, sendAt) {
   return sendEmail({
     to: email,
@@ -104,11 +108,11 @@ function sendDay4Email(email, sendAt) {
       <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; color: #111;">
         <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">
           The roadmap is the start. I've been putting together study guides, practice
-          question banks, and career roadmaps for the certs that actually pay — the ones
+          question banks, and career roadmaps for the certs that actually pay - the ones
           beyond Security+.
         </p>
         <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">
-          They're not expensive courses. Think $5–25 study packs, actual use-it-anywhere
+          They're not expensive courses. Think $5-25 study packs, actual use-it-anywhere
           PDFs, nothing that requires a subscription.
         </p>
         <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">
@@ -116,7 +120,7 @@ function sendDay4Email(email, sendAt) {
           Just the stuff that helps.
         </p>
         <p style="font-size: 14px; color: #888;">
-          Not interested? No hard feelings — you'll still get the free stuff.
+          Not interested? No hard feelings - you'll still get the free stuff.
         </p>
       </div>
     `,
@@ -131,16 +135,41 @@ function isDuplicateContactError(error) {
   return message.includes('already exists') || message.includes('duplicate') || message.includes('conflict')
 }
 
+// -----------------------------------------------------------------------------
+// Contact capture changes
+//
+// Resend stores name in built-in firstName / lastName fields and stores phone
+// in a custom contact property. Custom properties must be defined in Resend
+// (via the dashboard or resend.contactProperties.create) BEFORE the backend
+// can save phone. To avoid losing a lead when the phone property is missing,
+// misconfigured, or has the wrong type, the handler first tries to create the
+// contact WITH the phone property. If that fails with anything other than a
+// duplicate, it retries WITHOUT phone so the email signup still succeeds.
+//
+// Run once before going live: RESEND_API_KEY=... node /tmp/p2sec-setup-phone-property.mjs
+// -----------------------------------------------------------------------------
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const { email } = req.body
+  const { email, name, phone } = req.body
   const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
 
   if (!normalizedEmail || !normalizedEmail.includes('@')) {
     return res.status(400).json({ error: 'Valid email required' })
+  }
+
+  // Sanitize name and phone; never throw on odd input.
+  const rawName = typeof name === 'string' ? name.trim() : ''
+  const rawPhone = typeof phone === 'string' ? phone.trim() : ''
+  const controlCharPattern = /[\x00-\x1F\x7F]/g
+  const sanitizedName = rawName.slice(0, 100).replace(controlCharPattern, '')
+  const sanitizedPhone = rawPhone.slice(0, 40).replace(controlCharPattern, '')
+
+  if (!sanitizedPhone) {
+    return res.status(400).json({ error: 'Valid phone required' })
   }
 
   const audienceId = process.env.RESEND_AUDIENCE_ID
@@ -148,22 +177,54 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Audience ID is not configured.' })
   }
 
+  // Split name into Resend's built-in firstName / lastName fields.
+  const nameParts = sanitizedName.split(/\s+/)
+  const firstName = nameParts[0] || undefined
+  const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : undefined
+
+  const basePayload = {
+    audienceId,
+    email: normalizedEmail,
+    unsubscribed: false,
+  }
+  if (firstName) basePayload.firstName = firstName
+  if (lastName) basePayload.lastName = lastName
+
+  function buildContactPayload(includePhone) {
+    const payload = { ...basePayload }
+    if (includePhone && sanitizedPhone) {
+      payload.properties = { phone: sanitizedPhone }
+    }
+    return payload
+  }
+
   try {
     // Add to Resend audience. If the contact already exists, treat it as a duplicate
     // signup and skip the entire email sequence so we never double-send.
     let isNewContact = false
     try {
-      await resend.contacts.create({
-        audienceId,
-        email: normalizedEmail,
-        unsubscribed: false,
-      })
+      await resend.contacts.create(buildContactPayload(true))
       isNewContact = true
     } catch (contactError) {
       if (isDuplicateContactError(contactError)) {
         return res.status(200).json({ success: true, duplicate: true })
       }
-      throw contactError
+
+      // If phone property is not defined yet, retry without it so we do not lose the lead.
+      if (sanitizedPhone) {
+        console.warn('Contact create with phone failed; retrying without phone property:', contactError?.message || contactError)
+        try {
+          await resend.contacts.create(buildContactPayload(false))
+          isNewContact = true
+        } catch (retryError) {
+          if (isDuplicateContactError(retryError)) {
+            return res.status(200).json({ success: true, duplicate: true })
+          }
+          throw retryError
+        }
+      } else {
+        throw contactError
+      }
     }
 
     if (!isNewContact) {
