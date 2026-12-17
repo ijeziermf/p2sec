@@ -1,265 +1,202 @@
-import { useState } from 'react'
-import Head from 'next/head'
+import { useEffect } from "react";
+import Head from "next/head";
+
+const BODY_HTML = `<main>
+    <div class="top-bar">
+      <div class="container">
+        <span class="wordmark">P2Sec</span>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="container">
+        <span class="eyebrow">Free Cyber Cert Roadmap for People Starting From Zero</span>
+        <h1>You're Starting From Zero.<br><span>Be Impactful From Day One.</span></h1>
+        <p class="subhead">Get P2Sec's free step-by-step 2027 Cyber Cert Roadmap for certs in job order, the certs to skip, and a timeline that fits real life, without guessing your first move.</p>
+      </div>
+    </section>
+
+    <section class="lead-grid container" id="signup-section">
+      <div class="product-col">
+        <img src="/p2sec-product-book.png" alt="The Cybersecurity Roadmap, a free P2Sec guide" style="max-width:100%; height:auto; display:block; margin:0 auto; filter: drop-shadow(0 12px 24px rgba(31,61,43,0.55));">
+      </div>
+      <div class="form-col">
+        <div class="optin-card" id="signup">
+          <span class="free-badge">Free Roadmap</span>
+          <h2>Less Guessing.<br>More Climbing.</h2>
+          <form id="roadmap-form" novalidate>
+            <div class="form-group">
+              <label for="name">Name <span aria-hidden="true">*</span></label>
+              <input type="text" id="name" name="name" placeholder="Your name" required autocomplete="name">
+            </div>
+            <div class="form-group">
+              <label for="email">Email <span aria-hidden="true">*</span></label>
+              <input type="email" id="email" name="email" placeholder="Your email address" required autocomplete="email">
+            </div>
+            <div class="form-group">
+              <label for="phone">Phone <span aria-hidden="true">*</span></label>
+              <input type="tel" id="phone" name="phone" placeholder="Phone number" required autocomplete="tel">
+            </div>
+            <div class="consent">
+              <input type="checkbox" id="consent" name="consent" required>
+              <label for="consent">By submitting, you'll get the free 2027 Cyber Cert Roadmap plus a short 3-part email sequence. Unsubscribe anytime. We never sell or share your email.</label>
+            </div>
+            <button type="submit" class="cta-button">Get the Free Roadmap</button>
+            <div class="form-message" id="form-message" aria-live="polite"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="inside-section">
+      <div class="container">
+        <h2>Here's What's Inside</h2>
+        <ul class="inside-list">
+          <li><span class="check">✓</span><span><strong>See the Full Ladder.</strong> Certs mapped by job outcome, not difficulty. Start with Security+. Then climb the ladder.</span></li>
+          <li><span class="check">✓</span><span><strong>Know What to Skip.</strong> Not every cert deserves your weekends. The roadmap shows what to skip and why, so you never spend months on the wrong one.</span></li>
+          <li><span class="check">✓</span><span><strong>Follow a Real Timeline.</strong> A realistic multi-year plan built around work and life, so you can actually follow it.</span></li>
+          <li><span class="check">✓</span><span><strong>Know Your First Moves.</strong> The roadmap opens with the moves that create impact from day one, even if you're starting from nothing.</span></li>
+          <li><span class="check">✓</span><span><strong>Lab Everything You Read.</strong> Two lab projects, documented. Build the hands-on habit that turns reading into real skill.</span></li>
+        </ul>
+        <a href="#signup" class="cta-button mid-cta">Get the Free Roadmap</a>
+      </div>
+    </section>
+
+    <section class="steps-strip">
+      <div class="container">
+        <div class="steps-grid">
+          <div class="step">
+            <span class="step-number">01</span>
+            <span class="step-title">Grab the Roadmap.</span>
+          </div>
+          <div class="step">
+            <span class="step-number">02</span>
+            <span class="step-title">Climb the Ladder.</span>
+          </div>
+          <div class="step">
+            <span class="step-number">03</span>
+            <span class="step-title">Show Up Day-One Ready.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <span class="eyebrow">For People Breaking Into Cybersecurity From Zero</span>
+      <h2>You're Building a Career in Cybersecurity.<br><span>Guessing Shouldn't Be Your Second Job.</span></h2>
+      <p>You're starting from zero. Fifty roadmaps. Twenty hot takes. No clear order. Guessing costs you months you will not get back. This roadmap replaces the guessing: certs in job order, the certs to skip, and a timeline that fits real life. Twelve pages. A clear path. Get the Free Roadmap. Follow it. Get back to building your career.</p>
+      <a href="#signup" class="cta-button closing-cta">Get the Free Roadmap</a>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <span class="wordmark">P2Sec</span>
+      <div class="footer-links">
+        <a href="#">Privacy Policy</a> |
+        <a href="#">Terms of Service</a> |
+        <a href="#">Disclaimer</a>
+      </div>
+      <p class="disclaimer">The views expressed here are my own. This is a personal project, created on personal time with personal equipment. It is not affiliated with or endorsed by my employer, and nothing here is guidance from my employer.</p>
+      <p class="copyright">© 2026 P2Sec. All rights reserved.</p>
+    </div>
+  </footer>`;
 
 export default function Home() {
-  const [email, setEmail] = useState('')
-  const [status, setStatus] = useState('idle') // idle | loading | success | error
-  const [message, setMessage] = useState('')
+  useEffect(() => {
+    const cleanup = (function() {
+        var form = document.getElementById("roadmap-form");
+        var message = document.getElementById("form-message");
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    const value = email.trim()
-    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+        function showMessage(text, type) {
+          message.textContent = text;
+          message.className = "form-message " + (type || "");
+        }
 
-    if (!valid) {
-      setStatus('error')
-      setMessage("That email doesn't look right — check it and try again.")
-      return
-    }
+        function onSubmit(event) {
+          event.preventDefault();
+          message.className = "form-message";
 
-    setStatus('loading')
-    setMessage('')
+          var name = document.getElementById("name").value.trim();
+          var email = document.getElementById("email").value.trim();
+          var phone = document.getElementById("phone").value.trim();
+          var consent = document.getElementById("consent").checked;
 
-    try {
-      const res = await fetch('/api/subscribe', {
-        method: 'POST',
-        body: JSON.stringify({ email: value }),
-        headers: { 'Content-Type': 'application/json' },
-      })
-      const data = await res.json()
+          if (!name || !email || !phone) {
+            showMessage("Please enter your name, email, and phone number.", "error");
+            return;
+          }
 
-      if (res.ok && data.success) {
-        setStatus('success')
-        setMessage("You're on the list — the Roadmap is headed to " + value + ".")
-        setEmail('')
-      } else {
-        setStatus('error')
-        setMessage(data.error || 'Something went wrong. Try again.')
-      }
-    } catch {
-      setStatus('error')
-      setMessage('Connection error. Try again.')
-    }
-  }
+          if (!consent) {
+            showMessage("Please check the consent box to continue.", "error");
+            return;
+          }
 
-  const title = 'Be Impactful From Day One in Cybersecurity | P2Sec'
-  const description = 'The free 2027 Cyber Cert Roadmap from P2Sec. Certs mapped by job outcome, not difficulty. Start with Security+ and climb the ladder.'
-  const url = 'https://p2sec.com/'
-  const image = 'https://p2sec.com/headshot.jpg'
+          showMessage("Submitting...", "");
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'WebSite',
-        '@id': `${url}#website`,
-        name: 'P2Sec',
-        url: url,
-        publisher: { '@id': `${url}#organization` },
-      },
-      {
-        '@type': 'Organization',
-        '@id': `${url}#organization`,
-        name: 'P2Sec',
-        url: url,
-        logo: image,
-        sameAs: ['https://www.instagram.com/_ijrmf/'],
-      },
-      {
-        '@type': 'Person',
-        '@id': `${url}#person`,
-        name: 'Ifeanyi Ijezie',
-        url: url,
-        image: image,
-        jobTitle: 'Founder of P2Sec',
-        worksFor: { '@id': `${url}#organization` },
-        sameAs: ['https://www.instagram.com/_ijrmf/'],
-      },
-    ],
-  }
+          fetch("/api/subscribe", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ name: name, email: email, phone: phone })
+          })
+          .then(function(response) {
+            if (response.ok) {
+              showMessage("Success! Check your inbox for the roadmap.", "success");
+              form.reset();
+            } else {
+              showMessage("Something went wrong. Please try again.", "error");
+            }
+          })
+          .catch(function() {
+            showMessage("Something went wrong. Please try again.", "error");
+          });
+        }
 
-  const msgClass =
-    status === 'success' ? 'form-msg ok' : status === 'error' ? 'form-msg err' : 'form-msg'
+        form.addEventListener("submit", onSubmit);
+        return function() {
+          form.removeEventListener("submit", onSubmit);
+        };
+      })();
+    return cleanup;
+  }, []);
 
   return (
     <>
       <Head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="color-scheme" content="light" />
-        <title>{title}</title>
-        <meta name="description" content={description} />
-        <link rel="canonical" href={url} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=Public+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
+        <meta charSet="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Free 2027 Cyber Cert Roadmap | P2Sec</title>
+        <meta name="description" content="Get P2Sec's free step-by-step 2027 Cyber Cert Roadmap for certs in job order, the certs to skip, and a timeline that fits real life, without guessing your first move." />
+        <link rel="canonical" href="https://p2sec.com/" />
+        <meta property="og:title" content="Free 2027 Cyber Cert Roadmap | P2Sec" />
+        <meta property="og:description" content="Get P2Sec's free step-by-step 2027 Cyber Cert Roadmap for certs in job order, the certs to skip, and a timeline that fits real life, without guessing your first move." />
+        <meta property="og:url" content="https://p2sec.com/" />
+        <meta property="og:image" content="https://p2sec.com/headshot.jpg" />
         <meta property="og:type" content="website" />
-        <meta property="og:title" content={title} />
-        <meta property="og:description" content={description} />
-        <meta property="og:url" content={url} />
-        <meta property="og:image" content={image} />
-        <meta property="og:image:width" content="400" />
-        <meta property="og:image:height" content="400" />
-        <meta property="og:image:type" content="image/jpeg" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={title} />
-        <meta name="twitter:description" content={description} />
-        <meta name="twitter:image" content={image} />
+        <meta name="twitter:title" content="Free 2027 Cyber Cert Roadmap | P2Sec" />
+        <meta name="twitter:description" content="Get P2Sec's free step-by-step 2027 Cyber Cert Roadmap for certs in job order, the certs to skip, and a timeline that fits real life, without guessing your first move." />
+        <meta name="twitter:image" content="https://p2sec.com/headshot.jpg" />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            { "@type": "WebSite", "name": "P2Sec", "url": "https://p2sec.com/" },
+            { "@type": "Organization", "name": "P2Sec", "url": "https://p2sec.com/" },
+            {
+              "@type": "Person",
+              "name": "Ifeanyi Ijezie",
+              "url": "https://p2sec.com/",
+              "sameAs": ["https://www.instagram.com/_ijrmf/"]
+            }
+          ]
+        }) }}
         />
       </Head>
-
-      <header className="topbar">
-        <div className="wrap topbar-inner">
-          <a className="wordmark" href="#">P2Sec</a>
-          <span className="topbar-note">The 2027 Cyber Cert Roadmap — free</span>
-        </div>
-      </header>
-
-      <main>
-        <section className="hero">
-          <div className="wrap hero-grid">
-            <div>
-              <h1>Be <span className="hl">impactful</span> from day one in cybersecurity — even if you&apos;re starting from nothing.</h1>
-              <p className="subhead">
-                The free <strong>2027 Cyber Cert Roadmap</strong> from P2Sec. Certs mapped by job outcome, not difficulty.
-                Start with <strong>Security+</strong>. Then climb the ladder — so you walk in ready to contribute, not just ready to interview.
-              </p>
-              <ul className="hero-points">
-                <li><span className="dot"></span>Certs in job order</li>
-                <li><span className="dot"></span>Built for beginners</li>
-                <li><span className="dot"></span>Day-one impact, not just interviews</li>
-              </ul>
-            </div>
-
-            <div className="signup" id="get-roadmap">
-              <h2>Get the free Roadmap</h2>
-              <p className="lead">Drop your email and the 2027 Cyber Cert Roadmap is on its way.</p>
-              <form id="roadmap-form" noValidate onSubmit={handleSubmit}>
-                <label htmlFor="email">Email address</label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                  inputMode="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={status === 'loading' || status === 'success'}
-                />
-                <button type="submit" disabled={status === 'loading' || status === 'success'}>
-                  {status === 'loading' ? 'Sending…' : 'Get the free Roadmap'}
-                </button>
-                <p id="form-msg" className={msgClass} role="status" aria-live="polite">
-                  {message}
-                </p>
-              </form>
-              <p className="fineprint">Free. Plus a short 3-part email sequence to get you started.</p>
-              <p className="consent">
-                By signing up, you agree to the free roadmap plus a short 3-part email sequence. Unsubscribe anytime. We never sell or share your email.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="block">
-          <div className="wrap">
-            <div className="section-head">
-              <h2>Who this is for</h2>
-              <p>You don&apos;t need a head start. You need a path that&apos;s in the right order.</p>
-            </div>
-            <div className="fit-grid">
-              <div className="fit-card">
-                <span className="num">01</span>
-                <p>Starting from little to nothing, or nothing at all</p>
-              </div>
-              <div className="fit-card">
-                <span className="num">02</span>
-                <p>Studied some cyber in college, or know the basics like hacking and DDoS, but not job-ready yet</p>
-              </div>
-              <div className="fit-card">
-                <span className="num">03</span>
-                <p>Curious or already interested, just don&apos;t know how to break in</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="block steps-band">
-          <div className="wrap">
-            <div className="section-head">
-              <h2>How it works</h2>
-              <p>Three steps. No guessing about what to study next.</p>
-            </div>
-            <div className="steps">
-              <div className="step">
-                <span className="step-num">1</span>
-                <h3>Get the Roadmap</h3>
-                <p>The free 2027 Cyber Cert Roadmap, sent straight to your inbox.</p>
-              </div>
-              <div className="step">
-                <span className="step-num">2</span>
-                <h3>Study it — certs in job order</h3>
-                <p>Work through the certs in the order employers actually hire for, starting with Security+.</p>
-              </div>
-              <div className="step">
-                <span className="step-num">3</span>
-                <h3>Show up Day-One Impact ready</h3>
-                <p>Walk in ready to contribute from your first day — not just ready to interview.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="block">
-          <div className="wrap about-grid">
-            <figure className="about-photo" style={{ margin: 0 }}>
-              <img
-                src="/headshot.jpg"
-                alt="Ifeanyi Ijezie, founder of P2Sec"
-                width={400}
-                height={400}
-                fetchpriority="high"
-              />
-            </figure>
-            <div className="about-copy">
-              <h2>A few steps ahead, not ten years</h2>
-              <p className="about-text">
-                I&apos;m Ifeanyi Ijezie, founder of P2Sec — a working cybersecurity professional growing toward CISO.
-                I&apos;m a few steps ahead of you, not ten years ahead. We grow together: discipline in the gym,
-                skills to get hired, and work that actually matters on day one.
-              </p>
-              <ul className="grow-list">
-                <li><span className="tick">✓</span>Discipline in the gym</li>
-                <li><span className="tick">✓</span>Skills to get hired</li>
-                <li><span className="tick">✓</span>Work that matters on day one</li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <section className="closing">
-          <div className="wrap">
-            <h2>Start where you are. Be ready on day one.</h2>
-            <p>The Roadmap is free, and it starts with Security+. Everything after that is already mapped out for you.</p>
-            <a className="cta-link" href="#get-roadmap">Get the free Roadmap</a>
-          </div>
-        </section>
-      </main>
-
-      <footer>
-        <div className="wrap footer-inner">
-          <span className="f-brand">P2Sec</span>
-          <p>Built by Ifeanyi Ijezie, founder of P2Sec. Real experience. Real path. Impact from day one.</p>
-        </div>
-      </footer>
+      <div dangerouslySetInnerHTML={{ __html: BODY_HTML }} />
     </>
-  )
+  );
 }
