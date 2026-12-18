@@ -18,7 +18,7 @@ const BODY_HTML = `<main>
 
     <section class="lead-grid container" id="signup-section">
       <div class="product-col">
-        <img src="/p2sec-product-book.png" alt="The Cybersecurity Roadmap, a free P2Sec guide" style="max-width:100%; height:auto; display:block; margin:0 auto; filter: drop-shadow(0 12px 24px rgba(31,61,43,0.55));">
+        <img class="book-img" src="/p2sec-product-book.png" alt="The Cybersecurity Roadmap, a free P2Sec guide">
       </div>
       <div class="form-col">
         <div class="optin-card" id="signup">
